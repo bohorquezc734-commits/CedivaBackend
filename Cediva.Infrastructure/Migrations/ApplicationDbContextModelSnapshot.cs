@@ -123,6 +123,49 @@ namespace Cediva.Infrastructure.Migrations
                     b.ToTable("Movimientos", (string)null);
                 });
 
+            modelBuilder.Entity("Cediva.Domain.Agregados.Muelle.EventoTrazabilidadMuelle", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Detalle")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("FechaHora")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("OrdenFacturaMuelleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TipoEvento")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid?>("UsuarioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UsuarioNombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("UsuarioRol")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FechaHora");
+
+                    b.HasIndex("OrdenFacturaMuelleId");
+
+                    b.HasIndex("OrdenFacturaMuelleId", "FechaHora");
+
+                    b.ToTable("EventosTrazabilidadMuelle", (string)null);
+                });
+
             modelBuilder.Entity("Cediva.Domain.Agregados.Muelle.LineaOrdenFacturaMuelle", b =>
                 {
                     b.Property<Guid>("Id")
@@ -546,6 +589,15 @@ namespace Cediva.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Cediva.Domain.Agregados.Muelle.EventoTrazabilidadMuelle", b =>
+                {
+                    b.HasOne("Cediva.Domain.Agregados.Muelle.OrdenFacturaMuelle", null)
+                        .WithMany("EventosTrazabilidad")
+                        .HasForeignKey("OrdenFacturaMuelleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Cediva.Domain.Agregados.Muelle.LineaOrdenFacturaMuelle", b =>
                 {
                     b.HasOne("Cediva.Domain.Agregados.Muelle.OrdenFacturaMuelle", null)
@@ -593,6 +645,8 @@ namespace Cediva.Infrastructure.Migrations
 
             modelBuilder.Entity("Cediva.Domain.Agregados.Muelle.OrdenFacturaMuelle", b =>
                 {
+                    b.Navigation("EventosTrazabilidad");
+
                     b.Navigation("Lineas");
                 });
 #pragma warning restore 612, 618

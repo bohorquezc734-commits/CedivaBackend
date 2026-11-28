@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Cediva.Domain.Constantes;
 using Cediva.Domain.Excepciones;
 using Cediva.Domain.Interfaces;
+using Cediva.Domain.Utilidades;
 using MediatR;
 
 namespace Cediva.Application.Caracteristicas.Muelle.Comandos
@@ -14,7 +15,10 @@ namespace Cediva.Application.Caracteristicas.Muelle.Comandos
         string? HoraDespacho,
         string Transportadora,
         string PlacaVehiculo,
-        string Conductor
+        string Conductor,
+        Guid? UsuarioId = null,
+        string? UsuarioRol = null,
+        string? Observaciones = null
     ) : IRequest<bool>;
 
     public class DespacharOrdenMuelleHandler : IRequestHandler<DespacharOrdenMuelleCommand, bool>
@@ -34,10 +38,13 @@ namespace Cediva.Application.Caracteristicas.Muelle.Comandos
 
             orden.Despachar(
                 request.DespachadoPor,
-                request.HoraDespacho ?? DateTime.Now.ToString(FormatosLogistica.HoraEstandar),
+                request.HoraDespacho ?? ZonaHorariaColombia.ObtenerHoraLocalFormateada(),
                 request.Transportadora,
                 request.PlacaVehiculo,
-                request.Conductor
+                request.Conductor,
+                request.UsuarioId,
+                request.UsuarioRol,
+                request.Observaciones
             );
 
             await _repository.Actualizar(orden, cancellationToken);

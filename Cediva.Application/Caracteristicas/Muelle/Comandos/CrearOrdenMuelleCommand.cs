@@ -15,7 +15,10 @@ namespace Cediva.Application.Caracteristicas.Muelle.Comandos
         string ClienteNombre,
         string ClienteNit,
         string Muelle,
-        List<CrearLineaOrdenDto> Lineas
+        List<CrearLineaOrdenDto> Lineas,
+        Guid? UsuarioId = null,
+        string? UsuarioNombre = null,
+        string? UsuarioRol = null
     ) : IRequest<Guid>;
 
     public class CrearOrdenMuelleHandler : IRequestHandler<CrearOrdenMuelleCommand, Guid>
@@ -44,7 +47,10 @@ namespace Cediva.Application.Caracteristicas.Muelle.Comandos
                 request.NumeroFactura,
                 request.ClienteNombre,
                 request.ClienteNit,
-                request.Muelle
+                request.Muelle,
+                request.UsuarioId,
+                request.UsuarioNombre,
+                request.UsuarioRol
             );
 
             foreach (var item in request.Lineas)

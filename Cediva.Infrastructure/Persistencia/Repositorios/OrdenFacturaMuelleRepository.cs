@@ -19,6 +19,7 @@ namespace Cediva.Infrastructure.Persistencia.Repositorios
         {
             return await _context.OrdenesFacturasMuelle
                 .Include(o => o.Lineas)
+                .Include(o => o.EventosTrazabilidad)
                 .FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
         }
 
@@ -26,6 +27,7 @@ namespace Cediva.Infrastructure.Persistencia.Repositorios
         {
             return await _context.OrdenesFacturasMuelle
                 .Include(o => o.Lineas)
+                .Include(o => o.EventosTrazabilidad)
                 .OrderByDescending(o => o.FechaCreacion)
                 .ToListAsync(cancellationToken);
         }
@@ -35,6 +37,14 @@ namespace Cediva.Infrastructure.Persistencia.Repositorios
             var facturaLimpia = numeroFactura.Trim();
             return await _context.OrdenesFacturasMuelle
                 .AnyAsync(o => o.NumeroFactura == facturaLimpia, cancellationToken);
+        }
+
+        public async Task<List<EventoTrazabilidadMuelle>> ObtenerTrazabilidadPorOrdenId(Guid ordenId, CancellationToken cancellationToken = default)
+        {
+            return await _context.EventosTrazabilidadMuelle
+                .Where(e => e.OrdenFacturaMuelleId == ordenId)
+                .OrderBy(e => e.FechaHora)
+                .ToListAsync(cancellationToken);
         }
     }
 }

@@ -27,6 +27,7 @@ namespace Cediva.Infrastructure.Persistencia
         public DbSet<Usuario> Usuarios { get; set; } = null!;
         public DbSet<OrdenFacturaMuelle> OrdenesFacturasMuelle { get; set; } = null!;
         public DbSet<LineaOrdenFacturaMuelle> LineasOrdenesFacturasMuelle { get; set; } = null!;
+        public DbSet<EventoTrazabilidadMuelle> EventosTrazabilidadMuelle { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

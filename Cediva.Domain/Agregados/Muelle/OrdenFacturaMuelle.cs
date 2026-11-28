@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Cediva.Domain.Constantes;
 using Cediva.Domain.Excepciones;
+using Cediva.Domain.Utilidades;
 using Cediva.Dominio.Interfaces;
 
 namespace Cediva.Domain.Agregados.Muelle
@@ -45,6 +46,9 @@ namespace Cediva.Domain.Agregados.Muelle
         private readonly List<LineaOrdenFacturaMuelle> _lineas = new();
         public IReadOnlyCollection<LineaOrdenFacturaMuelle> Lineas => _lineas.AsReadOnly();
 
+        private readonly List<EventoTrazabilidadMuelle> _eventosTrazabilidad = new();
+        public IReadOnlyCollection<EventoTrazabilidadMuelle> EventosTrazabilidad => _eventosTrazabilidad.AsReadOnly();
+
         private OrdenFacturaMuelle() { } // Requerido por EF Core
 
         public OrdenFacturaMuelle(
@@ -52,7 +56,10 @@ namespace Cediva.Domain.Agregados.Muelle
             string numeroFactura,
             string clienteNombre,
             string clienteNit,
-            string muelle)
+            string muelle,
+            Guid? usuarioId = null,
+            string? usuarioNombre = null,
+            string? usuarioRol = null)
         {
             if (string.IsNullOrWhiteSpace(numeroFactura))
                 throw new ReglaDeNegocioException("El número de factura es obligatorio.");
@@ -73,6 +80,38 @@ namespace Cediva.Domain.Agregados.Muelle
             Muelle = muelle.Trim();
             Estado = EstadoPorAlistar;
             FechaCreacion = DateTime.UtcNow;
+
+            var (creadorLimpio, rolCreador) = FormateadorUsuario.LimpiarNombreYRol(usuarioNombre, usuarioRol);
+            var horaLocal = ZonaHorariaColombia.ObtenerHoraLocalFormateada(FechaCreacion);
+
+            RegistrarEvento(
+                TiposEventoMuelle.PorAlistar,
+                usuarioId,
+                string.IsNullOrWhiteSpace(creadorLimpio) ? "Sistema" : creadorLimpio,
+                rolCreador,
+                $"Orden de muelle creada en estado inicial por alistar a las {horaLocal}."
+            );
+        }
+
+        public EventoTrazabilidadMuelle RegistrarEvento(
+            string tipoEvento,
+            Guid? usuarioId,
+            string usuarioNombre,
+            string? usuarioRol,
+            string? detalle = null)
+        {
+            var evento = new EventoTrazabilidadMuelle(
+                Guid.NewGuid(),
+                Id,
+                tipoEvento,
+                usuarioId,
+                usuarioNombre,
+                usuarioRol,
+                DateTime.UtcNow,
+                detalle
+            );
+            _eventosTrazabilidad.Add(evento);
+            return evento;
         }
 
         public void AgregarLinea(string codigoBarras, int cantidadPedida)
@@ -84,13 +123,21 @@ namespace Cediva.Domain.Agregados.Muelle
             _lineas.Add(linea);
         }
 
-        public void Alistar(string alistadoPor, string? horaAlistamiento, IEnumerable<(string CodigoBarras, int CantidadAlistada)>? lineasAlistadas = null)
+        public void Alistar(
+            string alistadoPor,
+            string? horaAlistamiento,
+            IEnumerable<(string CodigoBarras, int CantidadAlistada)>? lineasAlistadas = null,
+            Guid? usuarioId = null,
+            string? usuarioRol = null,
+            string? detalle = null)
         {
             if (Estado != EstadoPorAlistar && Estado != EstadoPendiente)
                 throw new ReglaDeNegocioException($"No se puede alistar la orden porque se encuentra en estado '{Estado}'. Solo se pueden alistar órdenes en estado '{EstadoPorAlistar}'.");
 
             if (string.IsNullOrWhiteSpace(alistadoPor))
                 throw new ReglaDeNegocioException("El nombre de quien alista es obligatorio.");
+
+            var (alistadoPorLimpio, rolAlistador) = FormateadorUsuario.LimpiarNombreYRol(alistadoPor, usuarioRol);
 
             if (lineasAlistadas != null && lineasAlistadas.Any())
             {
@@ -112,18 +159,36 @@ namespace Cediva.Domain.Agregados.Muelle
                 }
             }
 
-            AlistadoPor = alistadoPor.Trim();
-            HoraAlistamiento = string.IsNullOrWhiteSpace(horaAlistamiento) ? DateTime.Now.ToString(FormatosLogistica.HoraEstandar) : horaAlistamiento.Trim();
+            AlistadoPor = alistadoPorLimpio;
+            HoraAlistamiento = string.IsNullOrWhiteSpace(horaAlistamiento) 
+                ? ZonaHorariaColombia.ObtenerHoraLocalFormateada() 
+                : horaAlistamiento.Trim();
             Estado = EstadoAlistada;
+
+            RegistrarEvento(
+                TiposEventoMuelle.Alistada,
+                usuarioId,
+                AlistadoPor,
+                rolAlistador,
+                detalle ?? $"Mercancía alistada (picking) y depositada en muelle a las {HoraAlistamiento}."
+            );
         }
 
-        public void Auditar(string auditadoPor, string horaAuditoria, IEnumerable<(string CodigoBarras, int CantidadPistoleada)> lineasPistoleadas)
+        public void Auditar(
+            string auditadoPor,
+            string horaAuditoria,
+            IEnumerable<(string CodigoBarras, int CantidadPistoleada)> lineasPistoleadas,
+            Guid? usuarioId = null,
+            string? usuarioRol = null,
+            string? detalle = null)
         {
             if (Estado != EstadoAlistada && Estado != EstadoPendiente)
                 throw new ReglaDeNegocioException($"No se puede auditar la orden porque se encuentra en estado '{Estado}'. La orden debe estar previamente en estado '{EstadoAlistada}'.");
 
             if (string.IsNullOrWhiteSpace(auditadoPor))
                 throw new ReglaDeNegocioException("El nombre del auditor es requerido.");
+
+            var (auditadoPorLimpio, rolAuditor) = FormateadorUsuario.LimpiarNombreYRol(auditadoPor, usuarioRol);
 
             var pistoleoDict = lineasPistoleadas.ToDictionary(l => l.CodigoBarras, l => l.CantidadPistoleada);
 
@@ -135,9 +200,19 @@ namespace Cediva.Domain.Agregados.Muelle
                 }
             }
 
-            AuditadoPor = auditadoPor.Trim();
-            HoraAuditoria = string.IsNullOrWhiteSpace(horaAuditoria) ? DateTime.Now.ToString(FormatosLogistica.HoraEstandar) : horaAuditoria.Trim();
+            AuditadoPor = auditadoPorLimpio;
+            HoraAuditoria = string.IsNullOrWhiteSpace(horaAuditoria) 
+                ? ZonaHorariaColombia.ObtenerHoraLocalFormateada() 
+                : horaAuditoria.Trim();
             Estado = EstadoAuditada;
+
+            RegistrarEvento(
+                TiposEventoMuelle.Auditada,
+                usuarioId,
+                AuditadoPor,
+                rolAuditor,
+                detalle ?? $"Mercancía auditada y verificada en muelle a las {HoraAuditoria}."
+            );
         }
 
         public void Despachar(
@@ -145,7 +220,10 @@ namespace Cediva.Domain.Agregados.Muelle
             string horaDespacho,
             string transportadora,
             string placaVehiculo,
-            string conductor)
+            string conductor,
+            Guid? usuarioId = null,
+            string? usuarioRol = null,
+            string? detalle = null)
         {
             if (Estado != EstadoAuditada && Estado != EstadoAuditadaLegacy)
                 throw new ReglaDeNegocioException($"No se puede despachar la orden porque su estado actual es '{Estado}'. Debe estar en estado '{EstadoAuditada}'.");
@@ -162,12 +240,24 @@ namespace Cediva.Domain.Agregados.Muelle
             if (string.IsNullOrWhiteSpace(conductor))
                 throw new ReglaDeNegocioException("El nombre del conductor es obligatorio.");
 
-            DespachadoPor = despachadoPor.Trim();
-            HoraDespacho = string.IsNullOrWhiteSpace(horaDespacho) ? DateTime.Now.ToString(FormatosLogistica.HoraEstandar) : horaDespacho.Trim();
+            var (despachadoPorLimpio, rolDespachador) = FormateadorUsuario.LimpiarNombreYRol(despachadoPor, usuarioRol);
+
+            DespachadoPor = despachadoPorLimpio;
+            HoraDespacho = string.IsNullOrWhiteSpace(horaDespacho) 
+                ? ZonaHorariaColombia.ObtenerHoraLocalFormateada() 
+                : horaDespacho.Trim();
             Transportadora = transportadora.Trim();
             PlacaVehiculo = placaVehiculo.Trim().ToUpperInvariant();
             Conductor = conductor.Trim();
             Estado = EstadoDespachada;
+
+            RegistrarEvento(
+                TiposEventoMuelle.Despachada,
+                usuarioId,
+                DespachadoPor,
+                rolDespachador,
+                detalle ?? $"Mercancía despachada con la transportadora '{Transportadora}', vehículo '{PlacaVehiculo}', conductor '{Conductor}' a las {HoraDespacho}."
+            );
         }
     }
 }

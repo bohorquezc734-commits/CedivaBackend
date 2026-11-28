@@ -5,16 +5,27 @@ using Cediva.Domain.Agregados.Usuario;
 using Cediva.Domain.Enumeraciones;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Cediva.Infrastructure.Persistencia.Inicializador
 {
     public static class DataSeeder
     {
-        public static async Task InicializarAsync(IServiceProvider serviceProvider)
+        public static async Task InicializarAsync(
+            IServiceProvider serviceProvider, 
+            bool esDesarrollo = true, 
+            bool habilitadoPorConfiguracion = false)
         {
             using var scope = serviceProvider.CreateScope();
+            var logger = scope.ServiceProvider.GetService<ILoggerFactory>()?.CreateLogger(typeof(DataSeeder));
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+
+            if (!esDesarrollo && !habilitadoPorConfiguracion)
+            {
+                logger?.LogInformation("DataSeeder omitido: la inicialización de datos de prueba está deshabilitada en ambientes de producción.");
+                return;
+            }
 
             try
             {
@@ -58,6 +69,7 @@ namespace Cediva.Infrastructure.Persistencia.Inicializador
 
                         await context.Usuarios.AddRangeAsync(usuariosIniciales);
                         await context.SaveChangesAsync();
+                        logger?.LogInformation("DataSeeder ejecutado: se sembraron los usuarios iniciales del sistema.");
                     }
                     else
                     {
@@ -74,14 +86,18 @@ namespace Cediva.Infrastructure.Persistencia.Inicializador
 
                             await context.Usuarios.AddAsync(auxiliar);
                             await context.SaveChangesAsync();
+                            logger?.LogInformation("DataSeeder ejecutado: se sembró el usuario 'auxiliar@cediva.com'.");
                         }
                     }
                 }
+                else
+                {
+                    logger?.LogWarning("DataSeeder: no se pudo establecer conexión con el servidor de base de datos.");
+                }
             }
-            catch
+            catch (Exception ex)
             {
-                // Si la migración aún no ha sido aplicada a la base de datos, 
-                // se omite para no interrumpir el arranque de la API.
+                logger?.LogError(ex, "Ocurrió un error al ejecutar la inicialización de datos (DataSeeder).");
             }
         }
     }

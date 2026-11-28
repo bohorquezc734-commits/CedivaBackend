@@ -7,6 +7,7 @@ using Cediva.Application.Caracteristicas.Muelle.DTOs;
 using Cediva.Domain.Constantes;
 using Cediva.Domain.Excepciones;
 using Cediva.Domain.Interfaces;
+using Cediva.Domain.Utilidades;
 using MediatR;
 
 namespace Cediva.Application.Caracteristicas.Muelle.Comandos
@@ -15,7 +16,10 @@ namespace Cediva.Application.Caracteristicas.Muelle.Comandos
         Guid Id,
         string AuditadoPor,
         string? HoraAuditoria,
-        List<AuditarLineaDto> LineasPistoleadas
+        List<AuditarLineaDto> LineasPistoleadas,
+        Guid? UsuarioId = null,
+        string? UsuarioRol = null,
+        string? Observaciones = null
     ) : IRequest<bool>;
 
     public class AuditarOrdenMuelleHandler : IRequestHandler<AuditarOrdenMuelleCommand, bool>
@@ -36,7 +40,14 @@ namespace Cediva.Application.Caracteristicas.Muelle.Comandos
             var pistoleadas = (request.LineasPistoleadas ?? new List<AuditarLineaDto>())
                 .Select(l => (l.CodigoBarras, l.CantidadPistoleada));
 
-            orden.Auditar(request.AuditadoPor, request.HoraAuditoria ?? DateTime.Now.ToString(FormatosLogistica.HoraEstandar), pistoleadas);
+            orden.Auditar(
+                request.AuditadoPor,
+                request.HoraAuditoria ?? ZonaHorariaColombia.ObtenerHoraLocalFormateada(),
+                pistoleadas,
+                request.UsuarioId,
+                request.UsuarioRol,
+                request.Observaciones
+            );
 
             await _repository.Actualizar(orden, cancellationToken);
             return true;
