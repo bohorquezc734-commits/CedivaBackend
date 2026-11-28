@@ -12,5 +12,6 @@ namespace Cediva.Domain.Interfaces
         Task<OrdenFacturaMuelle?> ObtenerPorIdConLineas(Guid id, CancellationToken cancellationToken = default);
         Task<List<OrdenFacturaMuelle>> ObtenerTodosConLineas(CancellationToken cancellationToken = default);
         Task<bool> ExisteNumeroFactura(string numeroFactura, CancellationToken cancellationToken = default);
+        Task<List<EventoTrazabilidadMuelle>> ObtenerTrazabilidadPorOrdenId(Guid ordenId, CancellationToken cancellationToken = default);
     }
 }

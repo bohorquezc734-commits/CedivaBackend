@@ -73,6 +73,15 @@ namespace Cediva.Infrastructure.Persistencia.Configuraciones
 
             builder.Metadata.FindNavigation(nameof(OrdenFacturaMuelle.Lineas))
                 ?.SetPropertyAccessMode(PropertyAccessMode.Field);
+
+            // Relación 1:N con Eventos de trazabilidad
+            builder.HasMany(o => o.EventosTrazabilidad)
+                .WithOne()
+                .HasForeignKey(e => e.OrdenFacturaMuelleId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Metadata.FindNavigation(nameof(OrdenFacturaMuelle.EventosTrazabilidad))
+                ?.SetPropertyAccessMode(PropertyAccessMode.Field);
         }
     }
 }

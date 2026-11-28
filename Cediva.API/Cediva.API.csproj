@@ -4,6 +4,7 @@
     <TargetFramework>net9.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>cediva-api-secrets-2026-c4d5e6f7</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

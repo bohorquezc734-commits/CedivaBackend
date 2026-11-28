@@ -14,7 +14,10 @@ namespace Cediva.Application.Caracteristicas.Muelle.Comandos
         Guid Id,
         string AlistadoPor,
         string? HoraAlistamiento,
-        List<AlistarLineaDto>? LineasAlistadas = null
+        List<AlistarLineaDto>? LineasAlistadas = null,
+        Guid? UsuarioId = null,
+        string? UsuarioRol = null,
+        string? Observaciones = null
     ) : IRequest<bool>;
 
     public class AlistarOrdenMuelleHandler : IRequestHandler<AlistarOrdenMuelleCommand, bool>
@@ -34,7 +37,14 @@ namespace Cediva.Application.Caracteristicas.Muelle.Comandos
 
             var lineas = request.LineasAlistadas?.Select(l => (l.CodigoBarras, l.CantidadAlistada));
 
-            orden.Alistar(request.AlistadoPor, request.HoraAlistamiento, lineas);
+            orden.Alistar(
+                request.AlistadoPor,
+                request.HoraAlistamiento,
+                lineas,
+                request.UsuarioId,
+                request.UsuarioRol,
+                request.Observaciones
+            );
 
             await _repository.Actualizar(orden, cancellationToken);
             return true;

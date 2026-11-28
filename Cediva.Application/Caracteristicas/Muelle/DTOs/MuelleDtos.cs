@@ -45,4 +45,15 @@ namespace Cediva.Application.Caracteristicas.Muelle.DTOs
         string CodigoBarras,
         int CantidadPistoleada
     );
+
+    public record EventoTrazabilidadDto(
+        Guid Id,
+        Guid OrdenFacturaMuelleId,
+        string TipoEvento,
+        Guid? UsuarioId,
+        string UsuarioNombre,
+        string? UsuarioRol,
+        DateTime FechaHora,
+        string? Detalle
+    );
 }
